@@ -1,0 +1,93 @@
+{
+ "generated": "2026-12-13T12:43:33Z",
+ "published": true,
+ "failures": [],
+ "sources": [
+  {
+   "name": "spamhaus_drop",
+   "section": "ip_sources",
+   "type": "text",
+   "status": "ok",
+   "ips": 1756,
+   "domains": 0,
+   "refused": {},
+   "error": ""
+  },
+  {
+   "name": "emerging_threats_compromised",
+   "section": "ip_sources",
+   "type": "text",
+   "status": "ok",
+   "ips": 1801,
+   "domains": 0,
+   "refused": {},
+   "error": ""
+  },
+  {
+   "name": "cins_army",
+   "section": "ip_sources",
+   "type": "text",
+   "status": "ok",
+   "ips": 15000,
+   "domains": 0,
+   "refused": {},
+   "error": ""
+  },
+  {
+   "name": "blocklist_de_all",
+   "section": "ip_sources",
+   "type": "text",
+   "status": "ok",
+   "ips": 24289,
+   "domains": 0,
+   "refused": {},
+   "error": ""
+  },
+  {
+   "name": "checkpoint_tor_exit_nodes",
+   "section": "ip_sources",
+   "type": "text",
+   "status": "ok",
+   "ips": 2288,
+   "domains": 0,
+   "refused": {},
+   "error": ""
+  },
+  {
+   "name": "threatfox",
+   "section": "ip_sources",
+   "type": "threatfox_api",
+   "status": "ok",
+   "ips": 3354,
+   "domains": 785,
+   "refused": {},
+   "error": ""
+  },
+  {
+   "name": "urlhaus",
+   "section": "domain_sources",
+   "type": "urlhaus_api",
+   "status": "ok",
+   "ips": 43,
+   "domains": 1,
+   "refused": {},
+   "error": ""
+  }
+ ],
+ "manual": {
+  "ips": 64,
+  "domains": 9,
+  "unrecognized": 2,
+  "refused": {}
+ },
+ "never_block": {
+  "networks": 473,
+  "names": 194
+ },
+ "totals": {
+  "ips": 47147,
+  "domains": 795,
+  "entries": 47942
+ },
+ "previous_total": 44415
+}
