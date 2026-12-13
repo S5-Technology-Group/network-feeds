@@ -4,26 +4,56 @@ on:
   schedule:
     # Every 6 hours (GitHub runs scheduled jobs on a best-effort basis; expect delays)
     - cron: "0 */6 * * *"
-  workflow_dispatch: {}   # allows manual trigger from the Actions tab
-
-permissions:
-  contents: write
+  # Rebuild as soon as a change to the lists or the script is merged.
+  push:
+    branches: [main]
+    paths:
+      - manual_iocs.txt
+      - never_block.txt
+      - sources.yml
+      - scripts/update_iocs.py
+  # Check every pull request (no secrets, no network sources, publishes nothing).
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      accept_count_change:
+        description: "Publish even if the entry count fell below 80% or rose above 300% of the last published file"
+        type: boolean
+        default: false
 
 concurrency:
-  group: update-ioc-feeds
+  group: update-ioc-feeds-${{ github.event_name == 'pull_request' && github.ref || 'build' }}
   cancel-in-progress: false
 
 jobs:
-  update-feeds:
+  check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      # main holds the script, the sources and the manual list; changes there go by pull request.
-      - name: Checkout main
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          ref: main
+          python-version: "3.12"
+      - run: pip install requests pyyaml
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate sources.yml, never_block.txt and manual_iocs.txt
+        run: python scripts/update_iocs.py --check
 
-      # feed holds only the generated global.txt, which is what gateways pull.
+  update-feeds:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # main holds the script, the sources and the lists; changes there go by pull request.
+      # A manual run from another branch builds that branch (and publishes to a scratch branch).
+      - name: Checkout the branch being built
+        uses: actions/checkout@v4
+
+      # feed holds only the generated files, which is what gateways pull.
       - name: Checkout the feed branch
         uses: actions/checkout@v4
         with:
@@ -38,19 +68,37 @@ jobs:
       - name: Install dependencies
         run: pip install requests pyyaml
 
+      - name: Validate the repository's own files
+        run: python scripts/update_iocs.py --check
+
+      # Fails, and publishes nothing, when a source is dead or empty, a never-block list cannot
+      # be read, or the entry count moved too far from the last published file.
       - name: Run IOC update script
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          IOC_PREVIOUS_FILE: feed-out/global.txt
+          IOC_ACCEPT_COUNT_CHANGE: ${{ inputs.accept_count_change && '1' || '0' }}
         run: python scripts/update_iocs.py
 
-      - name: Publish global.txt to the feed branch if changed
+      - name: Publish (main goes to feed; any other branch goes to a scratch branch)
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          cp global.txt feed-out/global.txt
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            target=feed; force=""
+          else
+            target="scratch/$REF_NAME"; force="--force"
+          fi
+          cp global.txt stats.json feed-out/
           cd feed-out
           git config user.name "ioc-bot"
           git config user.email "ioc-bot@users.noreply.github.com"
-          git add global.txt
+          git add global.txt stats.json
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
             git commit -m "Update IOC feeds ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-            git push origin feed
           fi
+          git push $force origin "HEAD:refs/heads/$target"
+          echo "published to branch $target"

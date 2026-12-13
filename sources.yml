@@ -1,27 +1,51 @@
-# Public, no-auth-required threat intelligence feeds.
+# Threat intelligence sources merged into global.txt.
+#
+# Every source here MUST answer with at least one valid entry: a source that
+# fails or comes back empty FAILS the build and nothing is published. Remove a
+# source that has gone away; do not leave it to fail quietly.
+#
+# type: text (default)  a plain list fetched from `url` (https only)
+#       threatfox_api   abuse.ch ThreatFox API, IOCs first seen in the last `days`
+#                       (1 to 7), addresses and names at `min_confidence` or above
+#       urlhaus_api     abuse.ch URLhaus API, hosts of recent online malware URLs
+#                       (bare addresses, and names a domain blocklist lists)
+# The two abuse.ch types need the repository secret ABUSECH_AUTH_KEY.
+#
+# min_prefix_v4 / min_prefix_v6: the widest range this source may publish
+# (default /16 and /32). Wider ranges are refused and counted in stats.json.
 
 ip_sources:
-  - name: feodotracker
-    url: https://feodotracker.abuse.ch/downloads/ipblocklist.txt
   - name: spamhaus_drop
     url: https://www.spamhaus.org/drop/drop.txt
-  - name: spamhaus_edrop
-    url: https://www.spamhaus.org/drop/edrop.txt
+    # DROP lists whole hijacked allocations; the widest seen is a /12.
+    min_prefix_v4: 12
   - name: emerging_threats_compromised
     url: https://rules.emergingthreats.net/blockrules/compromised-ips.txt
   - name: cins_army
     url: https://cinsscore.com/list/ci-badguys.txt
   - name: blocklist_de_all
     url: https://lists.blocklist.de/lists/all.txt
-  - name: threatfox_ip_recommended
-    url: https://threatfox.abuse.ch/downloads/ipblocklist_recommended.txt
-  - name: alienvault_reputation
-    url: http://reputation.alienvault.com/reputation.data
   - name: checkpoint_tor_exit_nodes
     url: https://secureupdates.checkpoint.com/IP-list/TOR.txt
+  - name: threatfox
+    type: threatfox_api
+    days: 7
+    min_confidence: 75
 
 domain_sources:
   - name: urlhaus
-    url: https://urlhaus.abuse.ch/downloads/text/
-  - name: botvrij_hostnames
-    url: https://www.botvrij.eu/data/ioclist.hostname.raw
+    type: urlhaus_api
+
+# Ranges the services publish about themselves, added to never_block.txt at
+# build time. If one cannot be read the build fails.
+never_block_sources:
+  - type: m365_endpoints
+  - type: github_meta
+
+# Removed 13 Dec 2026, with the reason:
+#   feodotracker           abuse.ch: "Our Feodo Tracker datasets are currently empty" (5 addresses, last updated March 2026)
+#   spamhaus_edrop         merged into DROP on 10 April 2024; the file is an empty notice
+#   threatfox_ip_recommended, urlhaus (file exports)
+#                          HTTP 410 since 21 Oct 2026; replaced by the two API sources above
+#   alienvault_reputation  not updated since November 2021, and fetched over plain http
+#   botvrij_hostnames      the file is served with 0 bytes
