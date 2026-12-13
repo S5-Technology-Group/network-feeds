@@ -2,19 +2,33 @@ name: Update IOC Feeds
 
 on:
   schedule:
-    # Every 6 hours
+    # Every 6 hours (GitHub runs scheduled jobs on a best-effort basis; expect delays)
     - cron: "0 */6 * * *"
   workflow_dispatch: {}   # allows manual trigger from the Actions tab
 
 permissions:
   contents: write
 
+concurrency:
+  group: update-ioc-feeds
+  cancel-in-progress: false
+
 jobs:
   update-feeds:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
+      # main holds the script, the sources and the manual list; changes there go by pull request.
+      - name: Checkout main
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      # feed holds only the generated global.txt, which is what gateways pull.
+      - name: Checkout the feed branch
+        uses: actions/checkout@v4
+        with:
+          ref: feed
+          path: feed-out
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -27,8 +41,10 @@ jobs:
       - name: Run IOC update script
         run: python scripts/update_iocs.py
 
-      - name: Commit and push if changed
+      - name: Publish global.txt to the feed branch if changed
         run: |
+          cp global.txt feed-out/global.txt
+          cd feed-out
           git config user.name "ioc-bot"
           git config user.email "ioc-bot@users.noreply.github.com"
           git add global.txt
@@ -36,5 +52,5 @@ jobs:
             echo "No changes to commit"
           else
             git commit -m "Update IOC feeds ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-            git push
+            git push origin feed
           fi
