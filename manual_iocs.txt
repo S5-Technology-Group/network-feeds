@@ -73,7 +73,6 @@
 153.56.255.240
 186.190.215.154
 ### Manual Domain Block List ###
-tools.pingdom.com
 lsj.logentr.com
 okhyg.unsegin.com
 ldn3.p9j32.com
