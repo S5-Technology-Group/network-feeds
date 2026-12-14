@@ -1,0 +1,62 @@
+# Addresses and names that must NEVER be published in global.txt, whatever a
+# source or a hand-added entry says. One per line; the text after '#' is the
+# reason shown when an entry is refused.
+#
+# An address or range here refuses any feed entry that overlaps it. A name
+# here refuses that name, every name under it, and any parent of it.
+# The Microsoft 365 and GitHub address ranges are added at build time from the
+# lists those services publish (sources.yml, never_block_sources).
+
+# Public DNS resolvers
+8.8.8.8                 # Google Public DNS
+8.8.4.4                 # Google Public DNS
+2001:4860:4860::8888    # Google Public DNS
+2001:4860:4860::8844    # Google Public DNS
+1.1.1.1                 # Cloudflare DNS
+1.0.0.1                 # Cloudflare DNS
+2606:4700:4700::1111    # Cloudflare DNS
+2606:4700:4700::1001    # Cloudflare DNS
+9.9.9.9                 # Quad9 DNS
+149.112.112.112         # Quad9 DNS
+2620:fe::fe             # Quad9 DNS
+2620:fe::9              # Quad9 DNS
+208.67.222.222          # OpenDNS
+208.67.220.220          # OpenDNS
+
+# Where this feed itself is fetched from, and code hosting
+github.com              # GitHub
+githubusercontent.com   # GitHub (the gateways fetch this feed from raw.githubusercontent.com)
+githubassets.com        # GitHub
+github.io               # GitHub Pages
+
+# Microsoft
+microsoft.com           # Microsoft
+microsoftonline.com     # Microsoft sign-in
+office.com              # Microsoft 365
+office365.com           # Microsoft 365
+office.net              # Microsoft 365
+outlook.com             # Microsoft 365 mail
+live.com                # Microsoft
+sharepoint.com          # Microsoft 365
+onedrive.com            # Microsoft 365
+windows.net             # Microsoft Azure
+azure.com               # Microsoft Azure
+windowsupdate.com       # Windows Update
+msftconnecttest.com     # Windows connectivity check
+
+# Other shared services a whole business depends on
+google.com              # Google
+googleapis.com          # Google
+gstatic.com             # Google
+apple.com               # Apple
+icloud.com              # Apple
+amazonaws.com           # Amazon Web Services
+cloudflare.com          # Cloudflare
+dropbox.com             # Dropbox
+checkpoint.com          # Check Point (gateway updates)
+abuse.ch                # a source of this feed
+spamhaus.org            # a source of this feed
+
+# Our own names
+s5.technology           # S5 Technology
+s5t.au                  # S5 Technology
