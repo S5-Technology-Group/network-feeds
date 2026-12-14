@@ -15,6 +15,23 @@ def nb(*entries):
     return n
 
 
+class CheckPointFormatTest(unittest.TestCase):
+    def test_lines_by_kind_and_ipv6_left_out(self):
+        lines, skipped = u.checkpoint_lines(["192.0.2.7", "198.51.100.0/24", "2001:db8::/32"], ["Bad.Example.net"])
+        self.assertEqual(lines[0], "#UNIQ-NAME,VALUE,TYPE,CONFIDENCE,SEVERITY,PRODUCT,COMMENT")
+        self.assertEqual(lines[1], "s5t1,192.0.2.7,IP,high,high,AB,S5")
+        self.assertEqual(lines[2], "s5t2,198.51.100.0-198.51.100.255,IP Range,high,high,AB,S5")
+        self.assertEqual(lines[3], "s5t3,bad.example.net,Domain,high,high,AB,S5")
+        self.assertEqual((len(lines), skipped), (4, 1))
+
+    def test_names_are_unique_and_every_line_has_seven_fields(self):
+        ips = ["192.0.2.%d" % i for i in range(1, 200)] + ["192.0.2.0/24", "192.0.2.0/25"]
+        lines, _ = u.checkpoint_lines(ips, ["a.example", "b.example"])
+        names = [l.split(",")[0] for l in lines[1:]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(all(len(l.split(",")) == 7 for l in lines))
+
+
 class NetSetTest(unittest.TestCase):
     def test_overlap_and_label(self):
         s = u.NetSet([("10.0.0.0/8", "a"), ("192.0.2.0/24", "b"), ("2001:db8::/32", "c")])

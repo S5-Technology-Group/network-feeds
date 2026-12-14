@@ -36,6 +36,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES_FILE = ROOT / "sources.yml"
 OUTPUT_FILE = ROOT / "global.txt"
 STATS_FILE = ROOT / "stats.json"
+# The same entries in Check Point IoC feed format, for gateways that cannot use a Network Feed
+# object (Quantum Spark and locally managed SMB appliances take the feed as a Threat Prevention
+# IoC feed). Format: sk132193.
+CHECKPOINT_FILE = ROOT / "global-checkpoint.csv"
+CHECKPOINT_HEADER = "#UNIQ-NAME,VALUE,TYPE,CONFIDENCE,SEVERITY,PRODUCT,COMMENT"
 MANUAL_FILE = ROOT / "manual_iocs.txt"
 NEVER_BLOCK_FILE = ROOT / "never_block.txt"
 
@@ -653,10 +658,39 @@ def build():
         for entry in domain_entries:
             f.write(entry + "\n")
 
+    cp_lines, cp_skipped = checkpoint_lines(ip_entries, domain_entries)
+    with open(CHECKPOINT_FILE, "w") as f:
+        f.write("\n".join(cp_lines) + "\n")
+    print(f"Wrote {len(cp_lines) - 1} entries to {CHECKPOINT_FILE} (IPv6 left out: {cp_skipped})")
+
     print(f"\nWrote {total} total entries to {OUTPUT_FILE}")
     print(f"  IPs: {len(ip_entries)} | Domains: {len(domain_entries)}"
           + (f" | last published: {previous_total}" if previous_total else ""))
     return 0
+
+
+def checkpoint_lines(ip_entries, domain_entries):
+    """The feed as Check Point IoC format lines. Returns (lines, skipped_ipv6).
+
+    A single IPv4 address is TYPE IP. An IPv4 range is TYPE "IP Range" written first-last, the
+    form sk132193 documents (CIDR under TYPE IP is not documented). IPv6 entries are left out:
+    the vendor article shows no IPv6 example and one line that does not parse could cost the
+    whole file. PRODUCT AB (Anti-Bot) enforces both addresses and domains. Names are a short
+    running number and the comment is short, to keep the file small for small appliances."""
+    lines, skipped = [CHECKPOINT_HEADER], 0
+    for entry in ip_entries:
+        net = ipaddress.ip_network(entry, strict=False)
+        if net.version != 4:
+            skipped += 1
+            continue
+        if net.num_addresses == 1:
+            value, kind = str(net.network_address), "IP"
+        else:
+            value, kind = f"{net.network_address}-{net.broadcast_address}", "IP Range"
+        lines.append(f"s5t{len(lines)},{value},{kind},high,high,AB,S5")
+    for entry in domain_entries:
+        lines.append(f"s5t{len(lines)},{entry.lower()},Domain,high,high,AB,S5")
+    return lines, skipped
 
 
 def main(argv=None):

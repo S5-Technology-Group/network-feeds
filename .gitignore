@@ -1,3 +1,4 @@
 global.txt
 __pycache__/
 stats.json
+global-checkpoint.csv

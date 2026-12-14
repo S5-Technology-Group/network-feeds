@@ -9,6 +9,12 @@ Builds the IP and domain blocklist that gateways pull as a network feed.
 
 Gateways fetch `https://raw.githubusercontent.com/S5-Technology-Group/network-feeds/feed/global.txt`.
 
+Quantum Spark and locally managed SMB appliances cannot use a Network Feed object. They take the
+same entries as a Threat Prevention IoC feed in Check Point format (sk132193):
+`https://raw.githubusercontent.com/S5-Technology-Group/network-feeds/feed/global-checkpoint.csv`.
+It holds every IPv4 address (TYPE `IP`), every IPv4 range written first-last (TYPE `IP Range`)
+and every domain (TYPE `Domain`), all with PRODUCT `AB`. IPv6 entries are left out of this file.
+
 ## How a build works
 
 The workflow "Update IOC Feeds" runs every six hours (GitHub may delay it), and at once when a
