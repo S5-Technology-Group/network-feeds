@@ -162,6 +162,16 @@ def _port_items(spec):
     return out
 
 
+def _covered(items):
+    """How many distinct ports a list of (lo, hi, open_ended) covers."""
+    n, end = 0, -1
+    for lo, hi, _ in sorted(items):
+        if hi > end:
+            n += hi - max(lo, end + 1) + 1
+            end = hi
+    return n
+
+
 def _dport_ranges(spec):
     """Port ranges for matching; `any` is [(0, 65535)]."""
     if spec == "any":
@@ -335,8 +345,17 @@ def check_rule(text, cve):
         items = _port_items(dp[1:] if dp.startswith("!") else dp)
         if items is None:
             return ["bad_header"]
-        if dp.startswith("!") or any(o or hi - lo + 1 > MAX_DPORT_SPAN for lo, hi, o in items):
+        # Ledger 66: the cap is on the ports the WHOLE list covers (overlaps counted once).
+        if dp.startswith("!") or any(o for _, _, o in items) or _covered(items) > MAX_DPORT_SPAN:
             found.add("dest_port_any")
+
+    # Ledger 57: Snort refuses a content modifier with no `content` before it; never ignore one.
+    seen_content = False
+    for key, _ in opts:
+        if key == "content":
+            seen_content = True
+        elif key in CONTENT_MODIFIERS and not seen_content:
+            return ["bad_header"]
 
     try:
         contents = _contents(opts)
@@ -412,18 +431,22 @@ def _buffers(req):
 def matches(text, request):
     """True/False: would this rule alert on `request` (keys method, uri, headers, body, dport)?
     Raises RuleError for an unparseable rule and NotEvaluated for a rule holding `pcre` or a
-    keyword outside the evaluable set, so a caller never reads "not modelled" as False."""
+    keyword outside the evaluable set, a flow towards the client, or a relative modifier whose
+    previous content is in another buffer (ledger 58), so a caller never reads "not modelled" as
+    False."""
     r = parse_rule(text)
-    for k, _ in r["options"]:
+    for k, v in r["options"]:
         if k == "pcre":
             raise NotEvaluated("pcre is not evaluated")
         if k not in ALLOWED_KEYWORDS:
             raise NotEvaluated("keyword %s is not evaluated" % k)
+        if k == "flow" and {f.strip() for f in (v or "").split(",")} & {"to_client", "from_server"}:
+            raise NotEvaluated("flow towards the client is not evaluated (a request is modelled)")
     port = int(request.get("dport"))
     if not any(lo <= port <= hi for lo, hi in _dport_ranges(r["dport"])):
         return False
     bufs = _buffers(request)
-    prev_end, prev_buf = 0, None
+    prev_end, prev_buf, have_prev = 0, None, False
     for c in _contents(r["options"]):
         hay, pat = bufs[c["buffer"]], c["data"]
         if c["nocase"]:
@@ -431,6 +454,8 @@ def matches(text, request):
         start = 0
         end = len(hay)
         relative = c["distance"] is not None or c["within"] is not None
+        if relative and have_prev and prev_buf != c["buffer"]:
+            raise NotEvaluated("distance/within relative to a content in another buffer is not evaluated")
         if relative and prev_buf == c["buffer"]:
             start = prev_end + (c["distance"] or 0)
             if c["within"] is not None:
@@ -448,7 +473,7 @@ def matches(text, request):
             continue
         if pos == -1:
             return False
-        prev_end, prev_buf = pos + len(pat), c["buffer"]
+        prev_end, prev_buf, have_prev = pos + len(pat), c["buffer"], True
     return True
 
 

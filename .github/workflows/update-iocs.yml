@@ -129,8 +129,9 @@ jobs:
           echo "published to branch $target"
 
       # Runs only after the publish above succeeded, so the run shows red without hiding anything.
+      # Anything but an explicit "true" fails, so an empty or missing output can never stay green.
       - name: Fail the run if the Snort rules files did not pass
-        if: steps.snort.outputs.ok == 'false'
+        if: steps.snort.outputs.ok != 'true'
         run: |
           echo "::error::The indicator files were published. The Snort rules files failed the check (see the 'Check the Snort rules files' step), so snort-staging.rules and snort-customers.rules were left at their last good version on the feed branch."
           exit 1
