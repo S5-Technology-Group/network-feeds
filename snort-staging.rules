@@ -1,0 +1,8 @@
+# Interim Snort rules for S5's own gateways.
+#
+# This file is changed only by pull request. Every rule in it must pass
+# `python3 -I scripts/check_snort.py`, which the pull request check and the publish step both run.
+# One rule per line, one rule per CVE.
+#
+# Emerging Threats Open notice: a rule derived from an Emerging Threats Open rule must carry the
+# Emerging Threats copyright notice in a comment line directly above it.
