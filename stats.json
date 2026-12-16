@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-16T16:45:43Z",
+ "generated": "2026-12-16T23:47:04Z",
  "published": true,
  "failures": [],
  "sources": [
@@ -8,7 +8,7 @@
    "section": "ip_sources",
    "type": "text",
    "status": "ok",
-   "ips": 1750,
+   "ips": 1751,
    "domains": 0,
    "refused": {},
    "error": ""
@@ -18,7 +18,7 @@
    "section": "ip_sources",
    "type": "text",
    "status": "ok",
-   "ips": 1787,
+   "ips": 1785,
    "domains": 0,
    "refused": {},
    "error": ""
@@ -38,7 +38,7 @@
    "section": "ip_sources",
    "type": "text",
    "status": "ok",
-   "ips": 25131,
+   "ips": 25408,
    "domains": 0,
    "refused": {},
    "error": ""
@@ -58,8 +58,8 @@
    "section": "ip_sources",
    "type": "threatfox_api",
    "status": "ok",
-   "ips": 3812,
-   "domains": 588,
+   "ips": 3825,
+   "domains": 606,
    "refused": {},
    "error": ""
   },
@@ -68,7 +68,7 @@
    "section": "domain_sources",
    "type": "urlhaus_api",
    "status": "ok",
-   "ips": 59,
+   "ips": 57,
    "domains": 0,
    "refused": {},
    "error": ""
@@ -85,9 +85,9 @@
   "names": 194
  },
  "totals": {
-  "ips": 48551,
-  "domains": 596,
-  "entries": 49147
+  "ips": 48768,
+  "domains": 614,
+  "entries": 49382
  },
- "previous_total": 48640
+ "previous_total": 49147
 }
