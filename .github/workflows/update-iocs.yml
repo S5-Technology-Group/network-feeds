@@ -12,6 +12,10 @@ on:
       - never_block.txt
       - sources.yml
       - scripts/update_iocs.py
+      - scripts/check_snort.py
+      - scripts/snort_check.py
+      - snort/staging.rules
+      - snort/customers.rules
   # Check every pull request (no secrets, no network sources, publishes nothing).
   pull_request:
   workflow_dispatch:
@@ -41,6 +45,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Validate sources.yml, never_block.txt and manual_iocs.txt
         run: python scripts/update_iocs.py --check
+      - name: Check the Snort rules files
+        run: python3 -I scripts/check_snort.py
 
   update-feeds:
     if: github.event_name != 'pull_request'
@@ -85,16 +91,20 @@ jobs:
         env:
           REF_NAME: ${{ github.ref_name }}
         run: |
+          # A rules file that fails the check is never published (the step stops here).
+          python3 -I scripts/check_snort.py
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             target=feed; force=""
           else
             target="scratch/$REF_NAME"; force="--force"
           fi
           cp global.txt global-checkpoint.csv stats.json feed-out/
+          cp snort/staging.rules feed-out/snort-staging.rules
+          cp snort/customers.rules feed-out/snort-customers.rules
           cd feed-out
           git config user.name "ioc-bot"
           git config user.email "ioc-bot@users.noreply.github.com"
-          git add global.txt global-checkpoint.csv stats.json
+          git add global.txt global-checkpoint.csv stats.json snort-staging.rules snort-customers.rules
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else

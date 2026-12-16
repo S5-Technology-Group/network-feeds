@@ -5,7 +5,7 @@ Builds the IP and domain blocklist that gateways pull as a network feed.
 | Branch | Holds | Changed by |
 |---|---|---|
 | `main` | `scripts/update_iocs.py`, `sources.yml`, `never_block.txt`, `manual_iocs.txt`, the workflow | pull request with one approval |
-| `feed` | the generated `global.txt` and its build record `stats.json` | the workflow only |
+| `feed` | the generated `global.txt`, `global-checkpoint.csv` and their build record `stats.json`, plus `snort-staging.rules` and `snort-customers.rules` (copies of the two files in `snort/`) | the workflow only |
 
 Gateways fetch `https://raw.githubusercontent.com/S5-Technology-Group/network-feeds/feed/global.txt`.
 
@@ -14,6 +14,23 @@ same entries as a Threat Prevention IoC feed in Check Point format (sk132193):
 `https://raw.githubusercontent.com/S5-Technology-Group/network-feeds/feed/global-checkpoint.csv`.
 It holds every IPv4 address (TYPE `IP`), every IPv4 range written first-last (TYPE `IP Range`)
 and every domain (TYPE `Domain`), all with PRODUCT `AB`. IPv6 entries are left out of this file.
+
+## Snort rules
+
+Interim Snort rules for S5's own gateways are kept in `snort/staging.rules`; `snort/customers.rules`
+is reserved and must hold no rules for now. Both are changed only by pull request, and the build
+copies them unchanged to the `feed` branch as `snort-staging.rules` and `snort-customers.rules`
+(`https://raw.githubusercontent.com/S5-Technology-Group/network-feeds/feed/snort-staging.rules`).
+
+`python3 -I scripts/check_snort.py` checks both files: every rule must pass the rule checker for the
+CVE named in its own `msg` (`S5 interim CVE-YYYY-NNNNN <name>`), a sid may appear once across both
+files, and a CVE may have one rule per file. The pull request check runs it, and so does the publish
+step, so a file that fails is never published. A rule derived from an Emerging Threats Open rule must
+carry the Emerging Threats copyright notice in a comment line above it.
+
+`scripts/snort_check.py` is a byte-identical copy of `services/ioc-feed/ioc_feed/snort_check.py` in
+S5's platform repository (`ai-agent-security-lab`). The original lives there; the two files must
+match, so change the original and copy it here, never edit this copy alone.
 
 ## How a build works
 
