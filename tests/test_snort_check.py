@@ -75,10 +75,21 @@ class CheckSnortFiles(unittest.TestCase):
         self.assertTrue(any("duplicate_cve" in x for x in f))
 
     def test_duplicate_sid_across_files_fails(self):
-        d = self.tree(rule() + "\n")
-        # a customers rule is refused anyway; the sid collision is checked on a second staging-style file
-        f = cs.check_files(d, files=("snort/staging.rules", "snort/staging.rules"))
-        self.assertTrue(any("duplicate_sid" in x for x in f))
+        # the same rule in staging and customers: customers is refused, and the sid is also reported
+        d = self.tree(rule() + "\n", rule(cve="CVE-2026-1111", sid=sc.sid_for(CVE)) + "\n")
+        f = cs.check_files(d)
+        self.assertTrue(any(x.startswith("snort/customers.rules:1: duplicate_sid") for x in f), f)
+        self.assertTrue(any("rules_not_allowed_here" in x for x in f), f)
+
+    def test_not_utf8_reported_without_traceback(self):
+        d = self.tree("")
+        with open(os.path.join(d, "snort", "staging.rules"), "wb") as f:
+            f.write(b"# caf\xe9\n")
+        self.assertEqual(cs.check_files(d), ["snort/staging.rules: not_utf8"])
+
+    def test_bom_is_a_failure(self):
+        d = self.tree("\ufeff# header\n")
+        self.assertEqual(cs.check_files(d), ["snort/staging.rules:1: bom_present"])
 
     def test_customers_must_hold_no_rules(self):
         f = cs.check_files(self.tree("", rule() + "\n"))

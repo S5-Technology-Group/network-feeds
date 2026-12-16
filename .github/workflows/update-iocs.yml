@@ -87,24 +87,39 @@ jobs:
           IOC_ACCEPT_COUNT_CHANGE: ${{ inputs.accept_count_change && '1' || '0' }}
         run: python scripts/update_iocs.py
 
+      # Never fails the run itself: it records ok=true or ok=false. A rules file that fails the
+      # check (or is missing) is left out of the publish below; the indicator files publish anyway.
+      - name: Check the Snort rules files
+        id: snort
+        run: |
+          if python3 -I scripts/check_snort.py; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish (main goes to feed; any other branch goes to a scratch branch)
         env:
           REF_NAME: ${{ github.ref_name }}
+          SNORT_OK: ${{ steps.snort.outputs.ok }}
         run: |
-          # A rules file that fails the check is never published (the step stops here).
-          python3 -I scripts/check_snort.py
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             target=feed; force=""
           else
             target="scratch/$REF_NAME"; force="--force"
           fi
           cp global.txt global-checkpoint.csv stats.json feed-out/
-          cp snort/staging.rules feed-out/snort-staging.rules
-          cp snort/customers.rules feed-out/snort-customers.rules
+          if [ "$SNORT_OK" = "true" ]; then
+            cp snort/staging.rules feed-out/snort-staging.rules
+            cp snort/customers.rules feed-out/snort-customers.rules
+          fi
           cd feed-out
           git config user.name "ioc-bot"
           git config user.email "ioc-bot@users.noreply.github.com"
-          git add global.txt global-checkpoint.csv stats.json snort-staging.rules snort-customers.rules
+          git add global.txt global-checkpoint.csv stats.json
+          if [ "$SNORT_OK" = "true" ]; then
+            git add snort-staging.rules snort-customers.rules
+          fi
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
@@ -112,3 +127,10 @@ jobs:
           fi
           git push $force origin "HEAD:refs/heads/$target"
           echo "published to branch $target"
+
+      # Runs only after the publish above succeeded, so the run shows red without hiding anything.
+      - name: Fail the run if the Snort rules files did not pass
+        if: steps.snort.outputs.ok == 'false'
+        run: |
+          echo "::error::The indicator files were published. The Snort rules files failed the check (see the 'Check the Snort rules files' step), so snort-staging.rules and snort-customers.rules were left at their last good version on the feed branch."
+          exit 1

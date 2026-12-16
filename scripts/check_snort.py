@@ -54,15 +54,27 @@ def check_files(root=ROOT, files=FILES):
         except OSError as e:
             failures.append("%s: missing or unreadable (%s)" % (rel, e.strerror or e))
             continue
+        except UnicodeDecodeError:
+            failures.append("%s: not_utf8" % rel)
+            continue
+        if text.startswith("\ufeff"):
+            failures.append("%s:1: bom_present" % rel)
+            text = text[1:]
         cve_seen = {}
         for n, line in rule_lines(text):
-            if rel in NO_RULES_ALLOWED:
-                failures.append("%s:%d: rules_not_allowed_here" % (rel, n))
-                continue
             try:
                 msg, sid = _msg_and_sid(line)
             except sc.RuleError as e:
                 failures.append("%s:%d: %s" % (rel, n, e.code))
+                continue
+            if sid is not None:
+                if sid in sid_seen:
+                    pf, pn = sid_seen[sid]
+                    failures.append("%s:%d: duplicate_sid %s (first in %s line %d)" % (rel, n, sid, pf, pn))
+                else:
+                    sid_seen[sid] = (rel, n)
+            if rel in NO_RULES_ALLOWED:
+                failures.append("%s:%d: rules_not_allowed_here" % (rel, n))
                 continue
             m = MSG_CVE_RE.match(msg or "")
             if not m:
@@ -76,12 +88,6 @@ def check_files(root=ROOT, files=FILES):
                 failures.append("%s:%d: duplicate_cve %s (first on line %d)" % (rel, n, cve, cve_seen[cve]))
             else:
                 cve_seen[cve] = n
-            if sid is not None:
-                if sid in sid_seen:
-                    pf, pn = sid_seen[sid]
-                    failures.append("%s:%d: duplicate_sid %s (first in %s line %d)" % (rel, n, sid, pf, pn))
-                else:
-                    sid_seen[sid] = (rel, n)
     return failures
 
 
