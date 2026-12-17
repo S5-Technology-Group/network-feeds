@@ -6,3 +6,4 @@
 #
 # Emerging Threats Open notice: a rule derived from an Emerging Threats Open rule must carry the
 # Emerging Threats copyright notice in a comment line directly above it.
+alert tcp any any -> any 80 (msg:"S5 interim CVE-0000-00001 feed test"; flow:to_server,established; content:"S5-SNORT-FEED-TEST-7f3a9c"; http_uri; reference:cve,0000-00001; sid:9149794; rev:1;)
