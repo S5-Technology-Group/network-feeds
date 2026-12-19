@@ -41,6 +41,11 @@ STATS_FILE = ROOT / "stats.json"
 # IoC feed). Format: sk132193.
 CHECKPOINT_FILE = ROOT / "global-checkpoint.csv"
 CHECKPOINT_HEADER = "#UNIQ-NAME,VALUE,TYPE,CONFIDENCE,SEVERITY,PRODUCT,COMMENT"
+# Names and per-CVE indicators for gateways that enforce addresses through global.txt in access
+# rules: no wide ranges, so it stays far under the gateway's indicator limit, and every line of a
+# CVE block is named after its CVE so the log says what a hit relates to.
+NAMED_FILE = ROOT / "named-checkpoint.csv"
+BLOCK_HEADER_RE = re.compile(r"^###\s*(CVE-\d{4}-\d{4,7})\s*###\s*$")
 MANUAL_FILE = ROOT / "manual_iocs.txt"
 NEVER_BLOCK_FILE = ROOT / "never_block.txt"
 
@@ -271,6 +276,28 @@ def read_manual_file(path=MANUAL_FILE):
             else:
                 unrecognized.append(line)
     return ips, domains, unrecognized
+
+
+def read_manual_blocks(path=MANUAL_FILE):
+    """manual_iocs.txt as (label, entry) pairs in file order. A line `### CVE-YYYY-NNNNN ###` starts
+    a block and labels every entry under it; entries above the first block are labelled "manual".
+    Only valid addresses, ranges and names are returned."""
+    out, label = [], "manual"
+    if not Path(path).exists():
+        return out
+    with open(path) as f:
+        for raw_line in f:
+            m = BLOCK_HEADER_RE.match(raw_line.strip())
+            if m:
+                label = m.group(1)
+                continue
+            if raw_line.lstrip().startswith("###"):
+                label = "manual"        # a block header that names no CVE ends the CVE block
+                continue
+            line = raw_line.split("#")[0].strip()
+            if line and (is_valid_ip_or_cidr(line) or is_valid_domain(line)):
+                out.append((label, line))
+    return out
 
 
 def load_manual_entries():
@@ -608,7 +635,11 @@ def build():
         key=lambda x: (ipaddress.ip_network(x, strict=False).version, ipaddress.ip_network(x, strict=False))
     )
     domain_entries = sorted(set(domain_entries))
-    total = len(ip_entries) + len(domain_entries)
+    # global.txt carries addresses and ranges only. A gateway that uses it in an access rule
+    # resolves any name in it to addresses, and a name parked on a shared front end then blocks
+    # every other service behind that address. Names go to the Check Point format files, where
+    # the Threat Prevention blades match them by name.
+    total = len(ip_entries)
 
     previous_file = os.environ.get("IOC_PREVIOUS_FILE", "")
     previous_total = count_entries(previous_file) if previous_file else None
@@ -650,18 +681,18 @@ def build():
         f.write("# ==============================\n")
         for entry in ip_entries:
             f.write(entry + "\n")
-        f.write("#\n")
-        f.write("# ==============================\n")
-        f.write("# Domains\n")
-        f.write(f"# Count: {len(domain_entries)}\n")
-        f.write("# ==============================\n")
-        for entry in domain_entries:
-            f.write(entry + "\n")
 
     cp_lines, cp_skipped = checkpoint_lines(ip_entries, domain_entries)
     with open(CHECKPOINT_FILE, "w") as f:
         f.write("\n".join(cp_lines) + "\n")
     print(f"Wrote {len(cp_lines) - 1} entries to {CHECKPOINT_FILE} (IPv6 left out: {cp_skipped})")
+
+    kept = set(m_ips) | set(m_domains)
+    blocks = [(label, entry) for label, entry in read_manual_blocks() if entry in kept]
+    named, named_skipped = named_lines(domain_entries, blocks)
+    with open(NAMED_FILE, "w") as f:
+        f.write("\n".join(named) + "\n")
+    print(f"Wrote {len(named) - 1} entries to {NAMED_FILE} (IPv6 left out: {named_skipped})")
 
     print(f"\nWrote {total} total entries to {OUTPUT_FILE}")
     print(f"  IPs: {len(ip_entries)} | Domains: {len(domain_entries)}"
@@ -690,6 +721,43 @@ def checkpoint_lines(ip_entries, domain_entries):
         lines.append(f"s5t{len(lines)},{value},{kind},high,high,AB,S5")
     for entry in domain_entries:
         lines.append(f"s5t{len(lines)},{entry.lower()},Domain,high,high,AB,S5")
+    return lines, skipped
+
+
+def named_lines(domain_entries, manual_blocks):
+    """Names and labelled manual entries as Check Point IoC format lines: (lines, skipped_ipv6).
+
+    `manual_blocks` is (label, entry) pairs from read_manual_blocks. An entry under a CVE block is
+    named `CVE_YYYY_NNNNN_<n>` and carries the CVE id as its comment, so a log names the CVE. Every
+    name from every source follows as `s5d<n>`. No source ranges are written here: the wide ranges
+    stay in global.txt, which has no indicator limit."""
+    lines, skipped, seen, per_label = [CHECKPOINT_HEADER], 0, set(), {}
+    for label, entry in manual_blocks:
+        if is_valid_domain(entry) and not is_valid_ip_or_cidr(entry):
+            value, kind = entry.lower(), "Domain"
+        else:
+            net = ipaddress.ip_network(entry, strict=False)
+            if net.version != 4:
+                skipped += 1
+                continue
+            if net.num_addresses == 1:
+                value, kind = str(net.network_address), "IP"
+            else:
+                value, kind = f"{net.network_address}-{net.broadcast_address}", "IP Range"
+        if value in seen:
+            continue
+        seen.add(value)
+        per_label[label] = per_label.get(label, 0) + 1
+        name = f"{label.replace('-', '_')}_{per_label[label]}"
+        lines.append(f"{name},{value},{kind},high,high,AB,{label}")
+    n = 0
+    for entry in domain_entries:
+        value = entry.lower()
+        if value in seen:
+            continue
+        seen.add(value)
+        n += 1
+        lines.append(f"s5d{n},{value},Domain,high,high,AB,S5")
     return lines, skipped
 
 

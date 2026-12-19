@@ -108,7 +108,7 @@ jobs:
           else
             target="scratch/$REF_NAME"; force="--force"
           fi
-          cp global.txt global-checkpoint.csv stats.json feed-out/
+          cp global.txt global-checkpoint.csv named-checkpoint.csv stats.json feed-out/
           if [ "$SNORT_OK" = "true" ]; then
             cp snort/staging.rules feed-out/snort-staging.rules
             cp snort/customers.rules feed-out/snort-customers.rules
@@ -116,7 +116,7 @@ jobs:
           cd feed-out
           git config user.name "ioc-bot"
           git config user.email "ioc-bot@users.noreply.github.com"
-          git add global.txt global-checkpoint.csv stats.json
+          git add global.txt global-checkpoint.csv named-checkpoint.csv stats.json
           if [ "$SNORT_OK" = "true" ]; then
             git add snort-staging.rules snort-customers.rules
           fi

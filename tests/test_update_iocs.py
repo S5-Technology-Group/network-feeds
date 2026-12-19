@@ -15,6 +15,43 @@ def nb(*entries):
     return n
 
 
+class NamedFileTest(unittest.TestCase):
+    def blocks(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "manual_iocs.txt")
+            with open(p, "w") as f:
+                f.write(text)
+            return u.read_manual_blocks(p)
+
+    def test_blocks_are_labelled_by_their_cve_header(self):
+        b = self.blocks("203.0.113.9  # before any block\n### CVE-2026-142748 ###\n198.51.100.7\nbad.example\n"
+                        "*.nope.example\n### notes ###\n198.51.100.8\n### CVE-2026-18577 ###\n192.0.2.0/30\n")
+        self.assertEqual(b, [("manual", "203.0.113.9"), ("CVE-2026-142748", "198.51.100.7"),
+                             ("CVE-2026-142748", "bad.example"), ("manual", "198.51.100.8"),
+                             ("CVE-2026-18577", "192.0.2.0/30")])
+
+    def test_lines_name_the_cve_and_carry_no_source_ranges(self):
+        lines, skipped = u.named_lines(
+            ["evil.example", "Bad.Example"],
+            [("CVE-2026-142748", "198.51.100.7"), ("CVE-2026-142748", "bad.example"),
+             ("CVE-2026-142748", "2001:db8::1"), ("CVE-2026-18577", "192.0.2.0/30"), ("manual", "203.0.113.9")])
+        self.assertEqual(lines[0], u.CHECKPOINT_HEADER)
+        self.assertEqual(lines[1:], [
+            "CVE_2026_142748_1,198.51.100.7,IP,high,high,AB,CVE-2026-142748",
+            "CVE_2026_142748_2,bad.example,Domain,high,high,AB,CVE-2026-142748",
+            "CVE_2026_18577_1,192.0.2.0-192.0.2.3,IP Range,high,high,AB,CVE-2026-18577",
+            "manual_1,203.0.113.9,IP,high,high,AB,manual",
+            "s5d1,evil.example,Domain,high,high,AB,S5"])      # bad.example is not written twice
+        self.assertEqual(skipped, 1)
+        names = [l.split(",")[0] for l in lines[1:]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(all(len(l.split(",")) == 7 for l in lines[1:]))
+
+    def test_repository_manual_file_gives_labelled_lines(self):
+        lines, _ = u.named_lines([], u.read_manual_blocks())
+        self.assertTrue(any(l.startswith("CVE_2026_142748_") for l in lines))
+
+
 class CheckPointFormatTest(unittest.TestCase):
     def test_lines_by_kind_and_ipv6_left_out(self):
         lines, skipped = u.checkpoint_lines(["192.0.2.7", "198.51.100.0/24", "2001:db8::/32"], ["Bad.Example.net"])

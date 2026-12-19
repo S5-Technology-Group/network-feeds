@@ -2,6 +2,19 @@
 
 Builds the IP and domain blocklist that gateways pull as a network feed.
 
+**Three published files, by how a gateway uses them**
+
+| File | Contents | For |
+|---|---|---|
+| `global.txt` | addresses and ranges only (IPv4 and IPv6). No names | a network feed object used in access rules |
+| `named-checkpoint.csv` | every name, plus the entries of each `### CVE-... ###` block in `manual_iocs.txt`, each named after its CVE. Check Point IoC format | an IoC feed object on a gateway that already uses `global.txt` |
+| `global-checkpoint.csv` | everything except IPv6, in Check Point IoC format | an IoC feed object on a gateway that cannot use a network feed |
+
+Names are not in `global.txt` because a gateway resolves a name in a network feed to addresses and
+then matches traffic by address. A bad name parked on a shared front end (a large CDN) then blocks
+every other service behind that address. In an IoC feed the Threat Prevention blades match the
+name itself.
+
 | Branch | Holds | Changed by |
 |---|---|---|
 | `main` | `scripts/update_iocs.py`, `sources.yml`, `never_block.txt`, `manual_iocs.txt`, the workflow | pull request with one approval |
