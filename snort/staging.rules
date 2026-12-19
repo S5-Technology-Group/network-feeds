@@ -6,3 +6,7 @@
 #
 # Emerging Threats Open notice: a rule derived from an Emerging Threats Open rule must carry the
 # Emerging Threats copyright notice in a comment line directly above it.
+#
+# Standing rule: harmless, matches only a request that carries its own marker. It keeps this file
+# from being empty while we measure whether a gateway drops a removed rule when others remain.
+alert tcp any any -> any [443,1443,3443,10000] (msg:"S5 interim CVE-0000-00002 feed standing rule"; flow:to_server,established; content:"S5-SNORT-FEED-STANDING-81da2d50"; http_uri; reference:cve,0000-00002; sid:9145304; rev:1;)
