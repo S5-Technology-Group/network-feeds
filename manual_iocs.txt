@@ -97,3 +97,8 @@ wetpudels.com
 77.239.124.139                           # ThreatFox, seen 2026-12-15, https://threatfox.abuse.ch/ioc/2097619/
 ### CVE-2026-142748 ### added 2026-12-16, expires 2027-01-15, proposal p-89cab22da309
 146.88.26.87                             # ThreatFox, seen 2026-12-16, https://threatfox.abuse.ch/ioc/2099892/
+### CVE-2026-142748 ### added 2026-12-18, expires 2027-01-17, proposal p-9793f756df09
+141.94.96.144                            # ThreatFox, seen 2026-12-18, https://threatfox.abuse.ch/ioc/2108611/
+141.94.96.71                             # ThreatFox, seen 2026-12-18, https://threatfox.abuse.ch/ioc/2108612/
+156.226.174.46                           # ThreatFox, seen 2026-12-18, https://threatfox.abuse.ch/ioc/2108613/
+193.24.209.63                            # ThreatFox, seen 2026-12-18, https://threatfox.abuse.ch/ioc/2108618/
