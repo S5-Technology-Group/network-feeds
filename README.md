@@ -37,7 +37,9 @@ copies them unchanged to the `feed` branch as `snort-staging.rules` and `snort-c
 
 `python3 -I scripts/check_snort.py` checks both files: every rule must pass the rule checker for the
 CVE named in its own `msg` (`S5 interim CVE-YYYY-NNNNN <name>`), a sid may appear once across both
-files, and a CVE may have one rule per file. The pull request check runs it, and so does the publish
+files, and a CVE may have one rule per file. `snort/staging.rules` must always hold the harmless standing
+rule `CVE-0000-00002`: a gateway does not apply a file with no rules, so without it the last rule removed
+would stay active. The pull request check runs it, and so does the publish
 step, so a rules file that fails is never published (the indicator files still publish, and the run shows as failed). A rule derived from an Emerging Threats Open rule must
 carry the Emerging Threats copyright notice in a comment line above it.
 
