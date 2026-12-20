@@ -10,7 +10,9 @@ Rules:
     CVE named in its own msg (msg:"S5 interim CVE-YYYY-NNNNN ...");
   - a sid may appear only once across both files;
   - a CVE may have only one rule in a file;
-  - snort/customers.rules must hold no rules in this version.
+  - snort/customers.rules must hold no rules in this version;
+  - snort/staging.rules must hold the standing rule (CVE-0000-00002): a gateway does not apply a feed
+    with no rules, so without it the last rule removed would stay active (measured 19-20 Dec 2026).
 """
 import os
 import re
@@ -23,6 +25,7 @@ import snort_check as sc  # noqa: E402
 ROOT = os.path.dirname(HERE)
 FILES = ("snort/staging.rules", "snort/customers.rules")
 NO_RULES_ALLOWED = ("snort/customers.rules",)
+STANDING_FILE, STANDING_CVE = "snort/staging.rules", "CVE-0000-00002"
 MSG_CVE_RE = re.compile(r"^S5 interim (CVE-\d{4}-\d{1,7}) ")
 
 
@@ -88,6 +91,8 @@ def check_files(root=ROOT, files=FILES):
                 failures.append("%s:%d: duplicate_cve %s (first on line %d)" % (rel, n, cve, cve_seen[cve]))
             else:
                 cve_seen[cve] = n
+        if rel == STANDING_FILE and STANDING_CVE not in cve_seen:
+            failures.append("%s: standing_rule_missing (%s must stay in this file)" % (rel, STANDING_CVE))
     return failures
 
 

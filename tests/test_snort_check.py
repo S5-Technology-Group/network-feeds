@@ -39,20 +39,26 @@ class CheckerCopy(unittest.TestCase):
         self.assertIn("no_content", sc.check_rule(text, CVE))
 
 
+with open(os.path.join(cs.ROOT, "snort", "staging.rules"), encoding="utf-8") as _f:
+    STANDING = next(line for _, line in cs.rule_lines(_f.read()) if cs.STANDING_CVE in line)
+
+
 class CheckSnortFiles(unittest.TestCase):
+    """Every staging file below ends with the standing rule; tests/test_check_snort.py covers its absence."""
+
     def tree(self, staging="", customers="# Nothing writes here yet.\n"):
         d = tempfile.mkdtemp()
         self.addCleanup(lambda: __import__("shutil").rmtree(d, ignore_errors=True))
         os.mkdir(os.path.join(d, "snort"))
         if staging is not None:
             with open(os.path.join(d, "snort", "staging.rules"), "w") as f:
-                f.write(staging)
+                f.write(staging.rstrip("\n") + "\n" + STANDING + "\n")
         if customers is not None:
             with open(os.path.join(d, "snort", "customers.rules"), "w") as f:
                 f.write(customers)
         return d
 
-    def test_header_only_files_pass(self):
+    def test_header_and_standing_rule_pass(self):
         self.assertEqual(cs.check_files(self.tree("# header\n\n")), [])
 
     def test_valid_rule_passes(self):
