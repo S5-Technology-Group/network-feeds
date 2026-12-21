@@ -106,3 +106,13 @@ wetpudels.com
 173.249.52.247                           # ThreatFox, seen 2026-12-19, https://threatfox.abuse.ch/ioc/2110412/
 24357.6skw.com                           # ThreatFox, seen 2026-12-19, https://threatfox.abuse.ch/ioc/2110590/
 nbnb.fadada.me                           # ThreatFox, seen 2026-12-19, https://threatfox.abuse.ch/ioc/2110588/
+### CVE-2026-142748 ### added 2026-12-21, expires 2027-01-20, proposal p-2d90f1765aa6
+45.192.105.149                           # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2113128/
+ffokikll.cliudbet.com                    # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112170/
+i.jiancai008.com                         # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112166/
+i.vietnam852.com                         # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112169/
+i.zhzy999.net                            # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112167/
+server.vietnam852.com                    # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112172/
+site.cliudbet.com                        # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112171/
+x.trustx.cc                              # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112168/
+xnetserv.com                             # ThreatFox, seen 2026-12-20, https://threatfox.abuse.ch/ioc/2111830/
