@@ -116,3 +116,6 @@ server.vietnam852.com                    # ThreatFox, seen 2026-12-21, https://t
 site.cliudbet.com                        # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112171/
 x.trustx.cc                              # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2112168/
 xnetserv.com                             # ThreatFox, seen 2026-12-20, https://threatfox.abuse.ch/ioc/2111830/
+### CVE-2026-142748 ### added 2026-12-22, expires 2027-01-21, proposal p-f39fe91f8096
+666111syturs.shop                        # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2113640/
+onetimes.cyou                            # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2113639/
