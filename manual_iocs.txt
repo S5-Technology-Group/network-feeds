@@ -119,3 +119,7 @@ xnetserv.com                             # ThreatFox, seen 2026-12-20, https://t
 ### CVE-2026-142748 ### added 2026-12-22, expires 2027-01-21, proposal p-f39fe91f8096
 666111syturs.shop                        # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2113640/
 onetimes.cyou                            # ThreatFox, seen 2026-12-21, https://threatfox.abuse.ch/ioc/2113639/
+### CVE-2026-142748 ### added 2026-12-23, expires 2027-01-22, proposal p-12f06fde6dca
+149.104.111.71                           # ThreatFox, seen 2026-12-23, https://threatfox.abuse.ch/ioc/2117614/
+160.30.136.196                           # ThreatFox, seen 2026-12-23, https://threatfox.abuse.ch/ioc/2117615/
+microsoftupdateonline.com                # ThreatFox, seen 2026-12-23, https://threatfox.abuse.ch/ioc/2117613/
