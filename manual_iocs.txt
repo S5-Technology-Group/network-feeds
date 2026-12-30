@@ -123,3 +123,12 @@ onetimes.cyou                            # ThreatFox, seen 2026-12-21, https://t
 149.104.111.71                           # ThreatFox, seen 2026-12-23, https://threatfox.abuse.ch/ioc/2117614/
 160.30.136.196                           # ThreatFox, seen 2026-12-23, https://threatfox.abuse.ch/ioc/2117615/
 microsoftupdateonline.com                # ThreatFox, seen 2026-12-23, https://threatfox.abuse.ch/ioc/2117613/
+### CVE-2026-142748 ### added 2026-12-29, expires 2027-01-28, proposal p-6ac38b30cf16
+103.19.50.37                             # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129234/
+149.245.192.209                          # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129230/
+151.243.229.182                          # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129233/
+193.168.200.49                           # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129232/
+67.209.187.103                           # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129231/
+s1.jkhfsadlkjk.rodeo                     # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129237/
+s2.jkhfsadlkjk.rodeo                     # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129238/
+s3.jkhfsadlkjk.rodeo                     # ThreatFox, seen 2026-12-29, https://threatfox.abuse.ch/ioc/2129239/
